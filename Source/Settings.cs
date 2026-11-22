@@ -1,6 +1,8 @@
 ﻿using HarmonyLib;
 using RimWorld;
+using System;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using UnityEngine;
 using Verse;
 
@@ -25,7 +27,7 @@ namespace TradingSpot
 
         public override string SettingsCategory()
         {
-            return "TradingSpot";
+            return "TradingSpot".Translate();
         }
 
         public override void DoSettingsWindowContents(Rect inRect)
@@ -40,7 +42,43 @@ namespace TradingSpot
         public override void WriteSettings()
         {
             base.WriteSettings();
+
+            // During Multiplayer, local edits only affect preferences for future worlds.
+            var worldSettings = Current.Game?.World?.GetComponent<WorldComp>();
+            if (worldSettings != null && !MultiplayerSession.IsActive)
+                worldSettings.ApplyLocalPreferences();
         }
+    }
+
+    internal static class MultiplayerSession
+    {
+        private const int SessionDetectionWarningKey = 0x17971C06;
+
+        internal static bool IsActive
+        {
+            get
+            {
+                if (!ModsConfig.IsActive("rwmt.Multiplayer"))
+                    return false;
+
+                try
+                {
+                    return IsSessionActive();
+                }
+                catch (Exception)
+                {
+                    // The MP API's static constructor logs a broken bridge and leaves Sync null.
+                    // A throw means the bridge is unavailable. Keep live settings in MP-enabled single-player.
+                    Log.WarningOnce("Trading Spot: Multiplayer session detection failed. Assuming single-player rules.",
+                        SessionDetectionWarningKey);
+                    return false;
+                }
+            }
+        }
+
+        // Keep the optional assembly reference out of code the runtime compiles without Multiplayer.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool IsSessionActive() => Multiplayer.API.MP.IsInMultiplayer;
     }
 
     public class Settings : ModSettings
@@ -54,20 +92,19 @@ namespace TradingSpot
 
             Scribe_Values.Look<bool>(ref VisitorsGoToTradeSpot, "TradingSpot.VisitorsGotoTradeSpot", true, false);
             Scribe_Values.Look<bool>(ref RequiresWorkToPlace, "TradingSpot.RequiresWorkToPlace", true, false);
-
-            if (DefOf.TradingSpot != null)
-                this.ApplyWorkSetting();
         }
 
-        public void ApplyWorkSetting()
+        internal static void ApplyWorkSetting(bool requiresWorkToPlace)
         {
+            if (DefOf.TradingSpot == null)
+                return;
+
             foreach (var s in DefOf.TradingSpot.statBases)
             {
                 if (s.stat == StatDefOf.WorkToBuild)
                 {
-                    s.value = (RequiresWorkToPlace) ? 10 : 0;
+                    s.value = requiresWorkToPlace ? 20 : 0;
                     break;
-
                 }
             }
         }

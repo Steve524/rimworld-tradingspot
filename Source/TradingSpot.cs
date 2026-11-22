@@ -1,10 +1,9 @@
-﻿using RimWorld;
+using RimWorld;
+using RimWorld.Planet;
 using System.Collections.Generic;
 using System.Reflection;
 using Verse;
 using Verse.AI.Group;
-using System;
-using RimWorld.Planet;
 
 namespace TradingSpot
 {
@@ -15,35 +14,44 @@ namespace TradingSpot
 
         public TradingSpot()
         {
-            if (Current.Game.CurrentMap != null)
+            this.hasHospitality = ModsConfig.IsActive("Orion.Hospitality");
+        }
+
+        public override void SpawnSetup(Map map, bool respawningAfterLoad)
+        {
+            base.SpawnSetup(map, respawningAfterLoad);
+            if (respawningAfterLoad)
             {
-                foreach (Building b in Current.Game.CurrentMap.listerBuildings.allBuildingsColonist)
+                return;
+            }
+            Thing oldSpot = null;
+            foreach (Thing spot in map.listerThings.ThingsOfDef(def))
+            {
+                if (spot != this && spot.Faction?.IsPlayer == true &&
+                    (oldSpot == null || spot.thingIDNumber < oldSpot.thingIDNumber))
                 {
-                    if (b.def.defName.Equals("TradingSpot"))
-                    {
-                        b.Destroy(DestroyMode.Vanish);
-                        Messages.Message("TradingSpot.AlreadyOnMap".Translate(), MessageTypeDefOf.NegativeEvent);
-                        break;
-                    }
+                    oldSpot = spot;
                 }
             }
-
-            foreach (ModMetaData d in ModsConfig.ActiveModsInLoadOrder)
+            if (oldSpot != null)
             {
-                this.hasHospitality = false;
-                if (d.Name.EqualsIgnoreCase("hospitality"))
-                {
-                    this.hasHospitality = true;
-                    break;
-                }
+                oldSpot.Destroy(DestroyMode.Vanish);
+                Messages.Message("TradingSpot.AlreadyOnMap".Translate(), MessageTypeDefOf.NegativeEvent,
+                    historical: !MultiplayerSession.IsActive);
             }
         }
 
-        public override void Tick()
+        public override void ExposeData()
         {
-            base.Tick();
-            ++this.count;
-            if (this.count % 60 == 1)
+            base.ExposeData();
+            Scribe_Values.Look(ref count, "TradingSpot.PollTickCount", 0);
+        }
+
+        protected override void TickInterval(int delta)
+        {
+            base.TickInterval(delta);
+            this.count += delta;
+            if (this.count >= 60)
             {
                 this.count = 0;
                 List<Lord> lords = base.Map.lordManager.lords;
@@ -52,8 +60,8 @@ namespace TradingSpot
                 {
                     if (lord.LordJob is LordJob_TradeWithColony || this.CheckVisitor(lord.LordJob))
                     {
-                        FieldInfo chillSpotFI = lord.LordJob.GetType().GetField("chillSpot", BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-                        chillSpotFI.SetValue(lord.LordJob, position);
+                        FieldInfo chillSpotFI = lord.LordJob.GetType().GetField("chillSpot", BindingFlags.Instance | BindingFlags.NonPublic);
+                        chillSpotFI?.SetValue(lord.LordJob, position);
                         LordToil curLordToil = lord.CurLordToil;
                         if (curLordToil is LordToil_Travel lordToil_Travel)
                         {
@@ -63,13 +71,11 @@ namespace TradingSpot
                                 lordToil_Travel.UpdateAllDuties();
                             }
                         }
-                        else if (curLordToil is LordToil_DefendPoint lordToil_DefendPoint)
+                        else if (curLordToil is LordToil_DefendPoint defendPoint && defendPoint.FlagLoc != position)
                         {
-                            if (lordToil_DefendPoint.FlagLoc != position)
-                            {
-                                lordToil_DefendPoint.SetDefendPoint(position);
-                                lordToil_DefendPoint.UpdateAllDuties();
-                            }
+                            defendPoint.SetDefendPoint(position);
+                            // Virtual dispatch preserves the caravan toil's role-specific duties.
+                            defendPoint.UpdateAllDuties();
                         }
                     }
                 }
@@ -78,22 +84,59 @@ namespace TradingSpot
 
         private bool CheckVisitor(LordJob lordJob)
         {
-            if (hasHospitality || !Settings.VisitorsGoToTradeSpot)
+            if (hasHospitality || lordJob is not LordJob_VisitColony)
                 return false;
-            if (lordJob is LordJob_VisitColony)
-                return true;
-            return false;
+
+            return Find.World?.GetComponent<WorldComp>()?.VisitorsGoToTradeSpot ?? Settings.VisitorsGoToTradeSpot;
         }
     }
+
     public class WorldComp : WorldComponent
     {
+        private bool visitorsGoToTradeSpot = true;
+        private bool requiresWorkToPlace = true;
+        private bool settingsInitialized;
+
+        internal bool VisitorsGoToTradeSpot => visitorsGoToTradeSpot;
+
         public WorldComp(World world) : base(world) { }
-        public override void FinalizeInit()
+
+        public override void ExposeData()
         {
-            base.FinalizeInit();
-            var mod = LoadedModManager.GetMod(typeof(SettingsController));
-            var s = mod.GetSettings<Settings>();
-            s.ApplyWorkSetting();
+            base.ExposeData();
+            Scribe_Values.Look(ref visitorsGoToTradeSpot, "TradingSpot.SessionVisitorsGoToTradeSpot", true);
+            Scribe_Values.Look(ref requiresWorkToPlace, "TradingSpot.SessionRequiresWorkToPlace", true);
+            Scribe_Values.Look(ref settingsInitialized, "TradingSpot.SessionSettingsInitialized", false);
+        }
+
+        public override void FinalizeInit(bool fromLoad)
+        {
+            base.FinalizeInit(fromLoad);
+
+            // No MP session: both initialized and uninitialized worlds apply local preferences.
+            // Active MP session: initialized worlds keep the snapshot, uninitialized worlds use shared defaults.
+            if (!MultiplayerSession.IsActive)
+            {
+                ApplyLocalPreferences();
+                return;
+            }
+
+            if (!settingsInitialized)
+            {
+                visitorsGoToTradeSpot = true;
+                requiresWorkToPlace = true;
+                settingsInitialized = true;
+            }
+
+            Settings.ApplyWorkSetting(requiresWorkToPlace);
+        }
+
+        internal void ApplyLocalPreferences()
+        {
+            visitorsGoToTradeSpot = Settings.VisitorsGoToTradeSpot;
+            requiresWorkToPlace = Settings.RequiresWorkToPlace;
+            settingsInitialized = true;
+            Settings.ApplyWorkSetting(requiresWorkToPlace);
         }
     }
 }

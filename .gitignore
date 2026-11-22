@@ -1,5 +1,23 @@
 /obj/
 Source/obj/
+Source/bin/
 /Assemblies/
 /Source/.vs/
 Thumbs.db
+
+# AI / agent harness files (kept locally, not in repo)
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+.agents/
+.claude/
+.codex/
+.cursor/
+.opencode/
+.mcp.json
+opencode.json
+
+# Local junk
+NVIDIA Corporation/
+.DS_Store
+*.user

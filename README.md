@@ -1,0 +1,29 @@
+![Trading Spot for RimWorld 1.7](banner.png)
+
+# Trading Spot
+
+Place one Trading Spot per map to give traders and caravans a place to gather. You can also send visitors there by enabling the option in the mod settings.
+
+Requires RimWorld 1.7 and [Harmony](https://github.com/pardeike/HarmonyRimWorld) (`brrainz.harmony`).
+
+## Existing saves
+
+Replace the old Trading Spot mod in your mod list. If RimWorld shows a mod-mismatch dialog when you open your save, choose **Load anyway**. Trading Spot settings reset to their defaults.
+
+## Multiplayer
+
+Trading Spot is designed to keep game state in sync in Multiplayer. Runtime testing is pending Multiplayer's RimWorld 1.7 update.
+
+## Building
+
+Run this in PowerShell from the repo root.
+
+```powershell
+& 'C:\Users\Steven\.dotnet\dotnet.exe' build Source/TradingSpot.csproj -c Release
+```
+
+The build uses `0MultiplayerAPI.dll` from the game's `Mods\RimworldMP` folder. The compiled mod DLL goes in `1.7/Assemblies/`.
+
+## Credits
+
+TheUbie created Trading Spot. Kiame Vivacity maintained the upstream version. GMT (Grizzlemethis) supplied the T-Post art and building definition values through the Workshop fork. Steve524 updated the mod for RimWorld 1.7. [Kiame Vivacity's repository](https://github.com/KiameV/rimworld-tradingspot) · [GMT's Workshop fork](https://steamcommunity.com/sharedfiles/filedetails/?id=2874517333)
