@@ -1,6 +1,6 @@
 ![Trading Spot for RimWorld 1.7](banner.png)
 
-# Trading Spot
+# <img src="icon.png" width="72" alt=""> Trading Spot
 
 Place one Trading Spot per map to give traders and caravans a place to gather. You can also send visitors there by enabling the option in the mod settings.
 
