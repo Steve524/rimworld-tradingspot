@@ -16,13 +16,19 @@ Trading Spot is designed to keep game state in sync in Multiplayer. Runtime test
 
 ## Building
 
-Run this in PowerShell from the repo root.
+You need the .NET 10 SDK (`dotnet` on your PATH). Run this from the repo root:
 
 ```powershell
-& 'C:\Users\Steven\.dotnet\dotnet.exe' build Source/TradingSpot.csproj -c Release
+dotnet build Source/TradingSpot.csproj -c Release
 ```
 
 The build uses `0MultiplayerAPI.dll` from the game's `Mods\RimworldMP` folder. The compiled mod DLL goes in `1.7/Assemblies/`.
+
+It defaults to the standard Steam install path (`C:\Program Files (x86)\Steam\steamapps\common\RimWorld`). If your RimWorld is installed elsewhere, pass its path:
+
+```powershell
+dotnet build Source/TradingSpot.csproj -c Release -p:Game="D:\SteamLibrary\steamapps\common\RimWorld"
+```
 
 ## Credits
 
