@@ -6,6 +6,8 @@ Place one Trading Spot per map to give traders and caravans a place to gather. Y
 
 Requires RimWorld 1.7 and [Harmony](https://github.com/pardeike/HarmonyRimWorld) (`brrainz.harmony`).
 
+**Steam Workshop:** [Trading Spot (Continued)](https://steamcommunity.com/sharedfiles/filedetails/?id=3860160432)
+
 ## Existing saves
 
 Replace the old Trading Spot mod in your mod list. If RimWorld shows a mod-mismatch dialog when you open your save, choose **Load anyway**. Trading Spot settings reset to their defaults.
