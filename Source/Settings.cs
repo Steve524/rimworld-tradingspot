@@ -1,23 +1,12 @@
-﻿using HarmonyLib;
-using RimWorld;
+﻿﻿using RimWorld;
+using RimWorld.Planet;
 using System;
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using UnityEngine;
 using Verse;
 
 namespace TradingSpot
 {
-    [StaticConstructorOnStartup]
-    class Main
-    {
-        static Main()
-        {
-            var harmony = new Harmony("com.tradingspot.rimworld.mod");
-            harmony.PatchAll(Assembly.GetExecutingAssembly());
-        }
-    }
-
     public class SettingsController : Mod
     {
         public SettingsController(ModContentPack content) : base(content)
@@ -96,17 +85,57 @@ namespace TradingSpot
 
         internal static void ApplyWorkSetting(bool requiresWorkToPlace)
         {
-            if (DefOf.TradingSpot == null)
-                return;
+            DefOf.TradingSpot.SetStatBaseValue(StatDefOf.WorkToBuild, requiresWorkToPlace ? 20 : 0);
+        }
+    }
 
-            foreach (var s in DefOf.TradingSpot.statBases)
+    // The world's settings snapshot. Single-player follows local preferences; Multiplayer keeps one shared copy.
+    public class WorldComp : WorldComponent
+    {
+        private bool visitorsGoToTradeSpot = true;
+        private bool requiresWorkToPlace = true;
+        private bool settingsInitialized;
+
+        internal bool VisitorsGoToTradeSpot => visitorsGoToTradeSpot;
+
+        public WorldComp(World world) : base(world) { }
+
+        public override void ExposeData()
+        {
+            base.ExposeData();
+            Scribe_Values.Look(ref visitorsGoToTradeSpot, "TradingSpot.SessionVisitorsGoToTradeSpot", true);
+            Scribe_Values.Look(ref requiresWorkToPlace, "TradingSpot.SessionRequiresWorkToPlace", true);
+            Scribe_Values.Look(ref settingsInitialized, "TradingSpot.SessionSettingsInitialized", false);
+        }
+
+        public override void FinalizeInit(bool fromLoad)
+        {
+            base.FinalizeInit(fromLoad);
+
+            // No MP session: both initialized and uninitialized worlds apply local preferences.
+            // Active MP session: initialized worlds keep the snapshot, uninitialized worlds use shared defaults.
+            if (!MultiplayerSession.IsActive)
             {
-                if (s.stat == StatDefOf.WorkToBuild)
-                {
-                    s.value = requiresWorkToPlace ? 20 : 0;
-                    break;
-                }
+                ApplyLocalPreferences();
+                return;
             }
+
+            if (!settingsInitialized)
+            {
+                visitorsGoToTradeSpot = true;
+                requiresWorkToPlace = true;
+                settingsInitialized = true;
+            }
+
+            Settings.ApplyWorkSetting(requiresWorkToPlace);
+        }
+
+        internal void ApplyLocalPreferences()
+        {
+            visitorsGoToTradeSpot = Settings.VisitorsGoToTradeSpot;
+            requiresWorkToPlace = Settings.RequiresWorkToPlace;
+            settingsInitialized = true;
+            Settings.ApplyWorkSetting(requiresWorkToPlace);
         }
     }
 
