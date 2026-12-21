@@ -22,7 +22,7 @@ You need the .NET 10 SDK (`dotnet` on your PATH). Run this from the repo root:
 dotnet build Source/TradingSpot.csproj -c Release
 ```
 
-The build uses `0MultiplayerAPI.dll` from the game's `Mods\RimworldMP` folder. The compiled mod DLL goes in `1.7/Assemblies/`.
+The build uses `0MultiplayerAPI.dll` from the game's `Mods\Multiplayer` folder. The compiled mod DLL goes in `1.7/Assemblies/`.
 
 It defaults to the standard Steam install path (`C:\Program Files (x86)\Steam\steamapps\common\RimWorld`). If your RimWorld is installed elsewhere, pass its path:
 
