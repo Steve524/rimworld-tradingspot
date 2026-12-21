@@ -39,7 +39,7 @@ The rest of this document is meant to help you navigate the mod and make changes
 
 1. **Pushing to someone else's repo.** Check `git remote -v` before you push. Push only to the maintainer's own remote, never to the original upstream.
 2. **Renaming what saves reference.** A changed `defName`, class name, or namespace silently drops the spot from old saves. See [Old saves still load](#2-old-saves-still-load).
-3. **Shipping extra DLLs.** `0MultiplayerAPI.dll` and `0Harmony.dll` are build references only (`Private=false`). Only `TradingSpot.dll` goes in `1.7/Assemblies/`.
+3. **Shipping extra DLLs.** `0MultiplayerAPI.dll` is a build reference only (`Private=false`). Only `TradingSpot.dll` goes in `1.7/Assemblies/`.
 
 ## Building
 
@@ -50,7 +50,7 @@ dotnet build Source/TradingSpot.csproj -c Release
 ```
 
 - The build reads game and mod DLLs from the RimWorld folder. It defaults to the standard Steam path. Pass `-p:Game="<RimWorld folder>"` if RimWorld lives elsewhere.
-- It needs Harmony and Multiplayer installed under `<RimWorld>\Mods\Harmony` and `<RimWorld>\Mods\Multiplayer`.
+- It needs Multiplayer installed under `<RimWorld>\Mods\Multiplayer`.
 - Output lands in `1.7/Assemblies/TradingSpot.dll`, which is tracked. Commit it only when the source change is meant to ship.
 
 ## Verifying
@@ -70,11 +70,11 @@ dotnet build Source/TradingSpot.csproj -c Release
 - `About/` - mod metadata for RimWorld 1.7.
 - `Defs/ThingDefs_Buildings/` - the Trading Spot building def.
 - `Languages/` - 11 translations. Keep keys and `DefInjected` paths in sync with any renamed def.
-- `Source/` - C# in an SDK-style .NET 10 project. `TradingSpot.cs` holds the building and its tick; `Settings.cs` holds mod settings and Harmony setup.
+- `Source/` - C# in an SDK-style .NET 10 project. `TradingSpot.cs` holds the building and its tick; `Settings.cs` holds mod settings, the per-world settings snapshot (`WorldComp`), and Multiplayer detection.
 - `Textures/` - the T-Post art.
 
 ## Taste
 
-- Trader and visitor behavior lives in the building tick. Harmony has zero patches today. Keep Harmony in `modDependencies` and `loadAfter` anyway.
+- Trader and visitor behavior lives in the building tick. The code has no Harmony patches and no Harmony reference. Keep Harmony in `modDependencies` and `loadAfter` anyway.
 - Match the existing code style. Small, readable diffs over clever ones.
 - If a rule here fights the task in front of you, say so loudly and get a human sign-off before breaking it.
