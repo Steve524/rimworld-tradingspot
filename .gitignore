@@ -5,9 +5,7 @@ Source/bin/
 /Source/.vs/
 Thumbs.db
 
-# AI / agent harness files (kept locally, not in repo)
-AGENTS.md
-CLAUDE.md
+# AI / agent harness files (kept locally, not in repo; AGENTS.md and CLAUDE.md are tracked)
 GEMINI.md
 .agents/
 .claude/
